@@ -19,7 +19,12 @@ import {
   Pie,
   Cell,
   Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid
 } from 'recharts'
 
 import './App.css'
@@ -73,6 +78,86 @@ function App() {
       return acc
     }, {})
   )
+  // SEMESTER DISTRIBUTION CALCULATION
+
+  const semesterData = Object.values(
+    dataset.reduce((acc, student) => {
+      const semester = student.Semester
+
+      if (semester !== null && semester !== undefined &&
+          String(semester).trim() !== '') {
+
+        const key = String(semester)
+
+        acc[key] = acc[key] || {
+          semester: key,
+          students: 0
+        }
+
+        acc[key].students += 1
+      }
+
+      return acc
+    }, {})
+  )
+
+  // ATTENDANCE ANALYTICS
+
+  const attendanceData = dataset
+    .map((student) => {
+      const attendance = Number(student.Attendence)
+
+      if (
+        student.Attendence === '' ||
+        !Number.isFinite(attendance) ||
+        attendance < 0 ||
+        attendance > 1
+      ) {
+        return null
+      }
+
+      return {
+        attendance: attendance * 100
+      }
+    })
+    .filter(Boolean)
+
+  const averageAttendance = attendanceData.length
+    ? (
+        attendanceData.reduce(
+          (total, student) => total + student.attendance,
+          0
+        ) / attendanceData.length
+      ).toFixed(1)
+    : 0
+    
+  // ATTENDANCE DISTRIBUTION
+
+  const attendanceDistribution = [
+    { range: '0–40%', students: 0 },
+    { range: '40–60%', students: 0 },
+    { range: '60–75%', students: 0 },
+    { range: '75–90%', students: 0 },
+    { range: '90–100%', students: 0 }
+  ]
+
+  attendanceData.forEach((student) => {
+    const value = student.attendance
+
+    if (value < 40) {
+      attendanceDistribution[0].students++
+    } else if (value < 60) {
+      attendanceDistribution[1].students++
+    } else if (value < 75) {
+      attendanceDistribution[2].students++
+    } else if (value < 90) {
+      attendanceDistribution[3].students++
+    } else {
+      attendanceDistribution[4].students++
+    }
+  })
+
+
 
   // EXCEL FILE UPLOAD FUNCTION
 
@@ -265,6 +350,12 @@ function App() {
                 <span>Average Age</span>
                 <h2>{averageAge}</h2>
               </div>
+
+
+              <div className="overview-card">
+                <span>Average Attendance</span>
+                <h2>{averageAttendance}%</h2>
+              </div>
             </div>
           </section>
         )}
@@ -300,6 +391,91 @@ function App() {
 
                   <Tooltip />
                 </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+        )}
+
+        {/* Semester Distribution */}
+
+        {dataset.length > 0 && semesterData.length > 0 && (
+          <section className="chart-section">
+            <div className="section-heading">
+              <h2>Semester Distribution</h2>
+              <p>Number of students in each semester</p>
+            </div>
+
+            <div className="chart-card">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={semesterData}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="#292d48"
+                  />
+
+                  <XAxis
+                    dataKey="semester"
+                    stroke="#a5a7bd"
+                    tick={{ fill: '#a5a7bd' }}
+                  />
+
+                  <YAxis
+                    stroke="#a5a7bd"
+                    tick={{ fill: '#a5a7bd' }}
+                    allowDecimals={false}
+                  />
+
+                  <Tooltip />
+
+                  <Bar
+                    dataKey="students"
+                    fill="#8b5cf6"
+                    radius={[6, 6, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+        )}
+
+        
+        {/* Attendance Distribution */}
+
+        {dataset.length > 0 && attendanceData.length > 0 && (
+          <section className="chart-section">
+            <div className="section-heading">
+              <h2>Attendance Distribution</h2>
+              <p>Students grouped by attendance percentage</p>
+            </div>
+
+            <div className="chart-card">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={attendanceDistribution}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="#292d48"
+                  />
+
+                  <XAxis
+                    dataKey="range"
+                    stroke="#a5a7bd"
+                    tick={{ fill: '#a5a7bd' }}
+                  />
+
+                  <YAxis
+                    stroke="#a5a7bd"
+                    tick={{ fill: '#a5a7bd' }}
+                    allowDecimals={false}
+                  />
+
+                  <Tooltip />
+
+                  <Bar
+                    dataKey="students"
+                    fill="#06b6d4"
+                    radius={[6, 6, 0, 0]}
+                  />
+                </BarChart>
               </ResponsiveContainer>
             </div>
           </section>
