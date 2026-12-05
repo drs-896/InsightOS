@@ -8,12 +8,19 @@ import {
   Search,
   Bell,
   Upload,
-  FileUp,
   CheckCircle2
 } from 'lucide-react'
 
 import { useState } from 'react'
 import * as XLSX from 'xlsx'
+
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  ResponsiveContainer
+} from 'recharts'
 
 import './App.css'
 
@@ -22,7 +29,53 @@ function App() {
   const [fileName, setFileName] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [emptyColumns, setEmptyColumns] = useState([])
+
+  // STUDENT OVERVIEW CALCULATIONS
+
+  const totalStudents = dataset.length
+
+  const totalDepartments = new Set(
+    dataset.map((student) => student.Department).filter(Boolean)
+  ).size
+
+  const totalSemesters = new Set(
+    dataset.map((student) => student.Semester).filter(Boolean)
+  ).size
+
+  const validAges = dataset.filter(
+    (student) => Number(student.Age) > 0
+  )
+
+  const averageAge = validAges.length
+    ? (
+        validAges.reduce(
+          (total, student) => total + Number(student.Age),
+          0
+        ) / validAges.length
+      ).toFixed(1)
+    : 0
+
+  // DEPARTMENT DISTRIBUTION CALCULATION
+
+  const departmentData = Object.values(
+    dataset.reduce((acc, student) => {
+      const department = student.Department
+
+      if (department) {
+        acc[department] = acc[department] || {
+          name: department,
+          students: 0
+        }
+
+        acc[department].students += 1
+      }
+
+      return acc
+    }, {})
+  )
+
   // EXCEL FILE UPLOAD FUNCTION
+
   const handleFileUpload = (event) => {
     const file = event.target.files[0]
 
@@ -48,6 +101,7 @@ function App() {
         if (rows.length === 0) {
           throw new Error('The Excel file contains no records.')
         }
+
         const columns = Object.keys(rows[0])
 
         const completelyEmpty = columns.filter((column) =>
@@ -65,9 +119,13 @@ function App() {
         setEmptyColumns(completelyEmpty)
 
         console.log('Empty Columns:', completelyEmpty)
-        console.log('Usable Columns:', columns.filter(
-          (column) => !completelyEmpty.includes(column)
-        ))
+
+        console.log(
+          'Usable Columns:',
+          columns.filter(
+            (column) => !completelyEmpty.includes(column)
+          )
+        )
 
         setDataset(rows)
         setFileName(file.name)
@@ -88,10 +146,14 @@ function App() {
 
     reader.readAsArrayBuffer(file)
   }
+
+  // DASHBOARD UI
+
   return (
     <div className="dashboard">
 
       {/* Sidebar */}
+
       <aside className="sidebar">
         <div className="logo">
           <div className="logo-icon">I</div>
@@ -129,7 +191,10 @@ function App() {
       </aside>
 
       {/* Main Content */}
+
       <main className="main-content">
+
+        {/* Topbar */}
 
         <header className="topbar">
           <div>
@@ -143,6 +208,8 @@ function App() {
             <div className="avatar">D</div>
           </div>
         </header>
+
+        {/* Welcome Section */}
 
         <section className="welcome-section">
           <div>
@@ -163,6 +230,83 @@ function App() {
           </label>
         </section>
 
+        {/* Upload Error */}
+
+        {uploadError && (
+          <p className="quality-warning">{uploadError}</p>
+        )}
+
+        {/* Student Overview */}
+
+        {dataset.length > 0 && (
+          <section className="overview-section">
+            <div className="section-heading">
+              <h2>Student Overview</h2>
+              <p>Key statistics from your uploaded dataset</p>
+            </div>
+
+            <div className="overview-grid">
+              <div className="overview-card">
+                <span>Total Students</span>
+                <h2>{totalStudents}</h2>
+              </div>
+
+              <div className="overview-card">
+                <span>Departments</span>
+                <h2>{totalDepartments}</h2>
+              </div>
+
+              <div className="overview-card">
+                <span>Semesters</span>
+                <h2>{totalSemesters}</h2>
+              </div>
+
+              <div className="overview-card">
+                <span>Average Age</span>
+                <h2>{averageAge}</h2>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Department Distribution */}
+
+        {dataset.length > 0 && (
+          <section className="chart-section">
+            <div className="section-heading">
+              <h2>Department Distribution</h2>
+              <p>Student count across departments</p>
+            </div>
+
+            <div className="chart-card">
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={departmentData}
+                    dataKey="students"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={100}
+                    label
+                  >
+                    {departmentData.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={['#8b5cf6', '#06b6d4', '#ec4899'][index % 3]}
+                      />
+                    ))}
+                  </Pie>
+
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+        )}
+
+        {/* Dataset Preview */}
+
         {dataset.length > 0 ? (
           <section className="data-section">
 
@@ -177,6 +321,8 @@ function App() {
               </div>
             </div>
 
+            {/* Dataset Summary */}
+
             <div className="data-summary">
               <div className="summary-card">
                 <span>Total Records</span>
@@ -188,19 +334,25 @@ function App() {
                 <h2>{Object.keys(dataset[0]).length}</h2>
               </div>
             </div>
+
+            {/* Data Quality Monitor */}
+
             <div className="quality-monitor">
               <div className="quality-header">
                 <div>
                   <h3>Data Quality Monitor</h3>
                   <p>Overview of your dataset health</p>
                 </div>
+
                 <CheckCircle2 size={22} />
               </div>
 
               <div className="quality-stats">
                 <div className="quality-item">
                   <span>Usable Columns</span>
-                  <h2>{Object.keys(dataset[0]).length - emptyColumns.length}</h2>
+                  <h2>
+                    {Object.keys(dataset[0]).length - emptyColumns.length}
+                  </h2>
                 </div>
 
                 <div className="quality-item">
@@ -228,6 +380,9 @@ function App() {
                 </div>
               )}
             </div>
+
+            {/* Data Table */}
+
             <div className="table-container">
               <table>
                 <thead>
@@ -271,8 +426,6 @@ function App() {
             </p>
           </section>
         )}
-
-        
 
       </main>
     </div>

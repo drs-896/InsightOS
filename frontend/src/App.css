@@ -395,4 +395,162 @@ tbody tr:last-child td {
     flex-direction: column;
   }
 }
+.quality-monitor {
+background: #151b2e;
+border: 1px solid #29334d;
+border-radius: 14px;
+padding: 24px;
+margin: 24px 0;
+}
 
+.quality-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 24px;
+}
+
+.quality-header h3 {
+font-size: 18px;
+color: #ffffff;
+margin-bottom: 6px;
+}
+
+.quality-header p {
+font-size: 13px;
+color: #929bb3;
+}
+
+.quality-header svg {
+color: #38d9a9;
+}
+
+.quality-stats {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 16px;
+}
+
+.quality-item {
+background: #1c2540;
+padding: 18px;
+border-radius: 10px;
+}
+
+.quality-item span {
+color: #929bb3;
+font-size: 13px;
+}
+
+.quality-item h2 {
+color: #ffffff;
+font-size: 26px;
+margin-top: 10px;
+}
+
+.quality-warning {
+background: rgba(255, 170, 60, 0.08);
+border: 1px solid rgba(255, 170, 60, 0.3);
+border-radius: 10px;
+padding: 16px;
+margin-top: 20px;
+}
+
+.quality-warning strong {
+color: #ffbd69;
+}
+
+.quality-warning p {
+color: #c5cada;
+font-size: 13px;
+margin-top: 8px;
+overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+.quality-stats {
+grid-template-columns: 1fr;
+}
+}
+
+/* Student Overview */
+.overview-section {
+  margin: 30px 0;
+}
+
+.section-heading {
+  margin-bottom: 20px;
+}
+
+.section-heading h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.section-heading p {
+  font-size: 13px;
+  color: #9294a8;
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+.overview-card {
+  background: #171a2e;
+  border: 1px solid #292d48;
+  border-radius: 14px;
+  padding: 22px;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.overview-card:hover {
+  transform: translateY(-4px);
+  border-color: #8b5cf6;
+}
+
+.overview-card span {
+  display: block;
+  color: #a5a7bd;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.overview-card h2 {
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  .overview-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Department Distribution Chart */
+.chart-section {
+  margin: 30px 0;
+}
+
+.chart-card {
+  background: #171a2e;
+  border: 1px solid #292d48;
+  border-radius: 14px;
+  padding: 24px;
+  min-height: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
