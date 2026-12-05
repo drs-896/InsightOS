@@ -78,15 +78,18 @@ function App() {
       return acc
     }, {})
   )
+
   // SEMESTER DISTRIBUTION CALCULATION
 
   const semesterData = Object.values(
     dataset.reduce((acc, student) => {
       const semester = student.Semester
 
-      if (semester !== null && semester !== undefined &&
-          String(semester).trim() !== '') {
-
+      if (
+        semester !== null &&
+        semester !== undefined &&
+        String(semester).trim() !== ''
+      ) {
         const key = String(semester)
 
         acc[key] = acc[key] || {
@@ -109,6 +112,8 @@ function App() {
 
       if (
         student.Attendence === '' ||
+        student.Attendence === null ||
+        student.Attendence === undefined ||
         !Number.isFinite(attendance) ||
         attendance < 0 ||
         attendance > 1
@@ -130,7 +135,7 @@ function App() {
         ) / attendanceData.length
       ).toFixed(1)
     : 0
-    
+
   // ATTENDANCE DISTRIBUTION
 
   const attendanceDistribution = [
@@ -157,7 +162,32 @@ function App() {
     }
   })
 
+  // PERFORMANCE DATA AVAILABILITY
 
+  const performanceFields = [
+    { key: 'Assignment_score', label: 'Assignment Score' },
+    { key: 'Midterm_marks', label: 'Midterm Marks' },
+    { key: 'Endsem_marks', label: 'End-Semester Marks' },
+    { key: 'Overall_percentage', label: 'Overall Percentage' }
+  ]
+
+  const availablePerformanceFields = performanceFields.filter(
+    (field) =>
+      dataset.some((student) => {
+        const value = student[field.key]
+
+        return (
+          value !== null &&
+          value !== undefined &&
+          String(value).trim() !== '' &&
+          Number.isFinite(Number(value))
+        )
+      })
+  )
+
+  const unavailablePerformanceFields = performanceFields.filter(
+    (field) => !availablePerformanceFields.includes(field)
+  )
 
   // EXCEL FILE UPLOAD FUNCTION
 
@@ -222,6 +252,7 @@ function App() {
         setUploadError(error.message)
         setDataset([])
         setFileName('')
+        setEmptyColumns([])
       }
     }
 
@@ -351,7 +382,6 @@ function App() {
                 <h2>{averageAge}</h2>
               </div>
 
-
               <div className="overview-card">
                 <span>Average Attendance</span>
                 <h2>{averageAttendance}%</h2>
@@ -438,7 +468,6 @@ function App() {
           </section>
         )}
 
-        
         {/* Attendance Distribution */}
 
         {dataset.length > 0 && attendanceData.length > 0 && (
@@ -477,6 +506,54 @@ function App() {
                   />
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+          </section>
+        )}
+
+        {/* Performance Data Availability */}
+
+        {dataset.length > 0 && (
+          <section className="chart-section">
+            <div className="section-heading">
+              <h2>Performance Analytics</h2>
+              <p>Checking the availability of student performance data</p>
+            </div>
+
+            <div className="chart-card">
+              {availablePerformanceFields.length > 0 ? (
+                <div>
+                  <h3>Performance data available</h3>
+                  <p>
+                    The following fields contain valid numeric data:
+                  </p>
+
+                  <ul>
+                    {availablePerformanceFields.map((field) => (
+                      <li key={field.key}>{field.label}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div>
+                  <h3>No performance data available</h3>
+                  <p>
+                    Performance analytics cannot be calculated because
+                    the performance columns contain no valid numeric
+                    values.
+                  </p>
+                </div>
+              )}
+
+              {unavailablePerformanceFields.length > 0 && (
+                <div className="quality-warning">
+                  <strong>Fields without usable performance data:</strong>
+                  <p>
+                    {unavailablePerformanceFields
+                      .map((field) => field.label)
+                      .join(', ')}
+                  </p>
+                </div>
+              )}
             </div>
           </section>
         )}
