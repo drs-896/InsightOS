@@ -34,75 +34,64 @@ function App() {
   const [fileName, setFileName] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [emptyColumns, setEmptyColumns] = useState([])
+  // UNIVERSAL DATA ENGINE
 
-  // STUDENT OVERVIEW CALCULATIONS
+  const columns = dataset.length > 0
+    ? Object.keys(dataset[0])
+    : []
 
-  const totalStudents = dataset.length
+  const columnAnalysis = columns.map((column) => {
+    const values = dataset
+      .map((row) => row[column])
+      .filter(
+        (value) =>
+          value !== null &&
+          value !== undefined &&
+          String(value).trim() !== ''
+      )
 
-  const totalDepartments = new Set(
-    dataset.map((student) => student.Department).filter(Boolean)
-  ).size
+    const numericValues = values.filter(
+      (value) => Number.isFinite(Number(value))
+    )
 
-  const totalSemesters = new Set(
-    dataset.map((student) => student.Semester).filter(Boolean)
-  ).size
+    const isNumeric =
+      values.length > 0 &&
+      numericValues.length === values.length
 
-  const validAges = dataset.filter(
-    (student) => Number(student.Age) > 0
+    return {
+      name: column,
+      type: values.length === 0
+        ? 'empty'
+        : isNumeric
+          ? 'numeric'
+          : 'categorical',
+      filled: values.length,
+      missing: dataset.length - values.length
+    }
+  })
+
+  const numericColumns = columnAnalysis.filter(
+    (column) => column.type === 'numeric'
   )
 
-  const averageAge = validAges.length
-    ? (
-        validAges.reduce(
-          (total, student) => total + Number(student.Age),
-          0
-        ) / validAges.length
-      ).toFixed(1)
-    : 0
+  const categoricalColumns = columnAnalysis.filter(
+    (column) => column.type === 'categorical'
+  )
+
+  const totalMissingValues = columnAnalysis.reduce(
+    (total, column) => total + column.missing,
+    0
+  )
+  // UNIVERSAL OVERVIEW CALCULATIONS
+
+  const totalRecords = dataset.length
+  const totalColumns = columns.length
+  const totalNumericColumns = numericColumns.length
+  const totalCategoricalColumns = categoricalColumns.length
 
   // DEPARTMENT DISTRIBUTION CALCULATION
 
-  const departmentData = Object.values(
-    dataset.reduce((acc, student) => {
-      const department = student.Department
-
-      if (department) {
-        acc[department] = acc[department] || {
-          name: department,
-          students: 0
-        }
-
-        acc[department].students += 1
-      }
-
-      return acc
-    }, {})
-  )
-
-  // SEMESTER DISTRIBUTION CALCULATION
-
-  const semesterData = Object.values(
-    dataset.reduce((acc, student) => {
-      const semester = student.Semester
-
-      if (
-        semester !== null &&
-        semester !== undefined &&
-        String(semester).trim() !== ''
-      ) {
-        const key = String(semester)
-
-        acc[key] = acc[key] || {
-          semester: key,
-          students: 0
-        }
-
-        acc[key].students += 1
-      }
-
-      return acc
-    }, {})
-  )
+  
 
   // ATTENDANCE ANALYTICS
 
@@ -188,7 +177,23 @@ function App() {
   const unavailablePerformanceFields = performanceFields.filter(
     (field) => !availablePerformanceFields.includes(field)
   )
+  const calculateAverage = (key) => {
+  const validValues = dataset
+    .map((student) => Number(student[key]))
+    .filter((value) => Number.isFinite(value))
 
+  return validValues.length
+    ? (
+        validValues.reduce((total, value) => total + value, 0) /
+        validValues.length
+      ).toFixed(1)
+    : 0
+}
+
+const averageAssignmentScore = calculateAverage('Assignment_score')
+const averageMidtermMarks = calculateAverage('Midterm_marks')
+const averageEndsemMarks = calculateAverage('Endsem_marks')
+const averageOverallPercentage = calculateAverage('Overall_percentage')
   // EXCEL FILE UPLOAD FUNCTION
 
   const handleFileUpload = (event) => {
@@ -352,39 +357,39 @@ function App() {
           <p className="quality-warning">{uploadError}</p>
         )}
 
-        {/* Student Overview */}
+        {/* Universal Data Overview */}
 
         {dataset.length > 0 && (
           <section className="overview-section">
             <div className="section-heading">
-              <h2>Student Overview</h2>
-              <p>Key statistics from your uploaded dataset</p>
+              <h2>Dataset Overview</h2>
+              <p>Key statistics from your uploaded data</p>
             </div>
 
             <div className="overview-grid">
               <div className="overview-card">
-                <span>Total Students</span>
-                <h2>{totalStudents}</h2>
+                <span>Total Records</span>
+                <h2>{totalRecords}</h2>
               </div>
 
               <div className="overview-card">
-                <span>Departments</span>
-                <h2>{totalDepartments}</h2>
+                <span>Total Columns</span>
+                <h2>{totalColumns}</h2>
               </div>
 
               <div className="overview-card">
-                <span>Semesters</span>
-                <h2>{totalSemesters}</h2>
+                <span>Numeric Columns</span>
+                <h2>{totalNumericColumns}</h2>
               </div>
 
               <div className="overview-card">
-                <span>Average Age</span>
-                <h2>{averageAge}</h2>
+                <span>Categorical Columns</span>
+                <h2>{totalCategoricalColumns}</h2>
               </div>
 
               <div className="overview-card">
-                <span>Average Attendance</span>
-                <h2>{averageAttendance}%</h2>
+                <span>Missing Values</span>
+                <h2>{totalMissingValues}</h2>
               </div>
             </div>
           </section>
@@ -403,7 +408,7 @@ function App() {
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
                   <Pie
-                    data={departmentData}
+                    data={[]}
                     dataKey="students"
                     nameKey="name"
                     cx="50%"
@@ -411,7 +416,7 @@ function App() {
                     outerRadius={100}
                     label
                   >
-                    {departmentData.map((entry, index) => (
+                    {[].map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
                         fill={['#8b5cf6', '#06b6d4', '#ec4899'][index % 3]}
@@ -426,89 +431,9 @@ function App() {
           </section>
         )}
 
-        {/* Semester Distribution */}
+        
 
-        {dataset.length > 0 && semesterData.length > 0 && (
-          <section className="chart-section">
-            <div className="section-heading">
-              <h2>Semester Distribution</h2>
-              <p>Number of students in each semester</p>
-            </div>
-
-            <div className="chart-card">
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={semesterData}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="#292d48"
-                  />
-
-                  <XAxis
-                    dataKey="semester"
-                    stroke="#a5a7bd"
-                    tick={{ fill: '#a5a7bd' }}
-                  />
-
-                  <YAxis
-                    stroke="#a5a7bd"
-                    tick={{ fill: '#a5a7bd' }}
-                    allowDecimals={false}
-                  />
-
-                  <Tooltip />
-
-                  <Bar
-                    dataKey="students"
-                    fill="#8b5cf6"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
-        )}
-
-        {/* Attendance Distribution */}
-
-        {dataset.length > 0 && attendanceData.length > 0 && (
-          <section className="chart-section">
-            <div className="section-heading">
-              <h2>Attendance Distribution</h2>
-              <p>Students grouped by attendance percentage</p>
-            </div>
-
-            <div className="chart-card">
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={attendanceDistribution}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="#292d48"
-                  />
-
-                  <XAxis
-                    dataKey="range"
-                    stroke="#a5a7bd"
-                    tick={{ fill: '#a5a7bd' }}
-                  />
-
-                  <YAxis
-                    stroke="#a5a7bd"
-                    tick={{ fill: '#a5a7bd' }}
-                    allowDecimals={false}
-                  />
-
-                  <Tooltip />
-
-                  <Bar
-                    dataKey="students"
-                    fill="#06b6d4"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
-        )}
+        
 
         {/* Performance Data Availability */}
 
