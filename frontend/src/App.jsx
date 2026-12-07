@@ -461,8 +461,33 @@ const isDate =
               </div>
 
               <div className="overview-card">
+                <span>Date Columns</span>
+                <h2>{totalDateColumns}</h2>
+              </div>
+
+              <div className="overview-card">
+                <span>Identifier Columns</span>
+                <h2>{totalIdentifierColumns}</h2>
+              </div>
+
+              <div className="overview-card">
+                <span>Text Columns</span>
+                <h2>{totalTextColumns}</h2>
+              </div>
+
+              <div className="overview-card">
+                <span>Empty Columns</span>
+                <h2>{totalEmptyColumns}</h2>
+              </div>
+
+              <div className="overview-card">
                 <span>Missing Values</span>
                 <h2>{totalMissingValues}</h2>
+              </div>
+
+              <div className="overview-card">
+                <span>Data Completeness</span>
+                <h2>{dataCompleteness}%</h2>
               </div>
 
             </div>
