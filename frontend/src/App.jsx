@@ -14,19 +14,6 @@ import {
 import { useState } from 'react'
 import * as XLSX from 'xlsx'
 
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid
-} from 'recharts'
-
 import './App.css'
 
 function App() {
@@ -34,13 +21,14 @@ function App() {
   const [fileName, setFileName] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [emptyColumns, setEmptyColumns] = useState([])
+
   // UNIVERSAL DATA ENGINE
 
   const columns = dataset.length > 0
     ? Object.keys(dataset[0])
     : []
 
-  const columnAnalysis = columns.map((column) => {
+   const columnAnalysis = columns.map((column) => {
     const values = dataset
       .map((row) => row[column])
       .filter(
@@ -50,25 +38,178 @@ function App() {
           String(value).trim() !== ''
       )
 
-    const numericValues = values.filter(
-      (value) => Number.isFinite(Number(value))
+    const filled = values.length
+    const missing = dataset.length - filled
+
+    if (filled === 0) {
+      return {
+        name: column,
+        type: 'empty',
+        filled,
+        missing
+      }
+    }
+
+    // DATE DETECTION
+
+  const dateNameHint =
+    /date|time|timestamp/i.test(column)
+
+  const dateValues = values.filter((value) => {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      return true
+    }
+
+    if (typeof value === 'number') {
+      return false
+    }
+
+    const text = String(value).trim()
+
+    const datePattern =
+      /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$|^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/
+
+    return (
+      datePattern.test(text) &&
+      !Number.isNaN(Date.parse(text))
+    )
+  })
+
+const isDate =
+  dateValues.length === filled &&
+  dateValues.length > 0
+
+    if (isDate) {
+      return {
+        name: column,
+        type: 'date',
+        filled,
+        missing
+      }
+    }
+
+    // IDENTIFIER DETECTION
+
+  const uniqueValues = new Set(
+    values.map((value) => String(value).trim())
+  )
+
+  const uniqueRatio = uniqueValues.size / filled
+
+  const normalizedColumnName = column
+    .toLowerCase()
+    .replace(/[\s.-]+/g, '_')
+
+  const idNameHint =
+    /(^|_)(id|identifier|uuid|key|code|number|no)(_|$)/i.test(
+      normalizedColumnName
     )
 
-    const isNumeric =
-      values.length > 0 &&
-      numericValues.length === values.length
+  const valuesLookLikeIds = values.every((value) =>
+    /^[a-z]{0,5}[-_]?\d{2,}$/i.test(String(value).trim())
+  )
+
+  const isIdentifier =
+    idNameHint ||
+    (
+      filled >= 5 &&
+      uniqueRatio >= 0.95 &&
+      valuesLookLikeIds
+    )
+
+  if (isIdentifier) {
+    return {
+      name: column,
+      type: 'identifier',
+      filled,
+      missing
+    }
+  }
+    // NUMERIC DETECTION
+
+  const numericValues = values.filter((value) => {
+    if (typeof value === 'number') {
+      return Number.isFinite(value)
+    }
+
+    const text = String(value).trim()
+
+    return (
+      text !== '' &&
+      Number.isFinite(Number(text))
+    )
+  })
+
+  const numericRatio = numericValues.length / filled
+
+  if (numericRatio >= 0.8 && numericValues.length > 0) {
+    const numbers = numericValues.map(Number)
+
+    const sortedNumbers = [...numbers].sort(
+      (a, b) => a - b
+    )
+
+    const sum = numbers.reduce(
+      (total, value) => total + value,
+      0
+    )
+
+    const minimum = sortedNumbers[0]
+    const maximum = sortedNumbers[sortedNumbers.length - 1]
+
+    const average = sum / numbers.length
+
+    const middle = Math.floor(sortedNumbers.length / 2)
+
+    const median = sortedNumbers.length % 2 === 0
+      ? (sortedNumbers[middle - 1] + sortedNumbers[middle]) / 2
+      : sortedNumbers[middle]
 
     return {
       name: column,
-      type: values.length === 0
-        ? 'empty'
-        : isNumeric
-          ? 'numeric'
-          : 'categorical',
-      filled: values.length,
-      missing: dataset.length - values.length
+      type: 'numeric',
+      filled,
+      missing,
+      minimum,
+      maximum,
+      average: Number(average.toFixed(2)),
+      median: Number(median.toFixed(2))
+    }
+  }
+  // TEXT DETECTION
+
+  const textNameHint =
+    /name|description|comment|address|email|title|notes|message/i.test(column)
+
+  const averageTextLength =
+    values.reduce(
+      (total, value) => total + String(value).length,
+      0
+    ) / filled
+
+  const isText =
+    textNameHint ||
+    averageTextLength >= 40
+
+  if (isText) {
+    return {
+      name: column,
+      type: 'text',
+      filled,
+      missing
+    }
+  }
+    // CATEGORICAL DETECTION
+
+    return {
+      name: column,
+      type: 'categorical',
+      filled,
+      missing
     }
   })
+
+  // COLUMN CLASSIFICATION
 
   const numericColumns = columnAnalysis.filter(
     (column) => column.type === 'numeric'
@@ -78,123 +219,49 @@ function App() {
     (column) => column.type === 'categorical'
   )
 
+  const dateColumns = columnAnalysis.filter(
+    (column) => column.type === 'date'
+  )
+
+  const identifierColumns = columnAnalysis.filter(
+    (column) => column.type === 'identifier'
+  )
+
+  const emptyTypeColumns = columnAnalysis.filter(
+    (column) => column.type === 'empty'
+  )
+
+  const textColumns = columnAnalysis.filter(
+    (column) => column.type === 'text'
+  )
+
   const totalMissingValues = columnAnalysis.reduce(
     (total, column) => total + column.missing,
     0
   )
+
   // UNIVERSAL OVERVIEW CALCULATIONS
 
   const totalRecords = dataset.length
   const totalColumns = columns.length
   const totalNumericColumns = numericColumns.length
   const totalCategoricalColumns = categoricalColumns.length
+  const totalDateColumns = dateColumns.length
+  const totalIdentifierColumns = identifierColumns.length
+  const totalTextColumns = textColumns.length
+  const totalEmptyColumns = emptyTypeColumns.length
+  const totalCells = totalRecords * totalColumns
 
-  // DEPARTMENT DISTRIBUTION CALCULATION
-
-  
-
-  // ATTENDANCE ANALYTICS
-
-  const attendanceData = dataset
-    .map((student) => {
-      const attendance = Number(student.Attendence)
-
-      if (
-        student.Attendence === '' ||
-        student.Attendence === null ||
-        student.Attendence === undefined ||
-        !Number.isFinite(attendance) ||
-        attendance < 0 ||
-        attendance > 1
-      ) {
-        return null
-      }
-
-      return {
-        attendance: attendance * 100
-      }
-    })
-    .filter(Boolean)
-
-  const averageAttendance = attendanceData.length
-    ? (
-        attendanceData.reduce(
-          (total, student) => total + student.attendance,
-          0
-        ) / attendanceData.length
-      ).toFixed(1)
-    : 0
-
-  // ATTENDANCE DISTRIBUTION
-
-  const attendanceDistribution = [
-    { range: '0–40%', students: 0 },
-    { range: '40–60%', students: 0 },
-    { range: '60–75%', students: 0 },
-    { range: '75–90%', students: 0 },
-    { range: '90–100%', students: 0 }
-  ]
-
-  attendanceData.forEach((student) => {
-    const value = student.attendance
-
-    if (value < 40) {
-      attendanceDistribution[0].students++
-    } else if (value < 60) {
-      attendanceDistribution[1].students++
-    } else if (value < 75) {
-      attendanceDistribution[2].students++
-    } else if (value < 90) {
-      attendanceDistribution[3].students++
-    } else {
-      attendanceDistribution[4].students++
-    }
-  })
-
-  // PERFORMANCE DATA AVAILABILITY
-
-  const performanceFields = [
-    { key: 'Assignment_score', label: 'Assignment Score' },
-    { key: 'Midterm_marks', label: 'Midterm Marks' },
-    { key: 'Endsem_marks', label: 'End-Semester Marks' },
-    { key: 'Overall_percentage', label: 'Overall Percentage' }
-  ]
-
-  const availablePerformanceFields = performanceFields.filter(
-    (field) =>
-      dataset.some((student) => {
-        const value = student[field.key]
-
-        return (
-          value !== null &&
-          value !== undefined &&
-          String(value).trim() !== '' &&
-          Number.isFinite(Number(value))
-        )
-      })
+  const filledCells = columnAnalysis.reduce(
+    (total, column) => total + column.filled,
+    0
   )
 
-  const unavailablePerformanceFields = performanceFields.filter(
-    (field) => !availablePerformanceFields.includes(field)
-  )
-  const calculateAverage = (key) => {
-  const validValues = dataset
-    .map((student) => Number(student[key]))
-    .filter((value) => Number.isFinite(value))
-
-  return validValues.length
-    ? (
-        validValues.reduce((total, value) => total + value, 0) /
-        validValues.length
-      ).toFixed(1)
+  const dataCompleteness = totalCells > 0
+    ? ((filledCells / totalCells) * 100).toFixed(1)
     : 0
-}
 
-const averageAssignmentScore = calculateAverage('Assignment_score')
-const averageMidtermMarks = calculateAverage('Midterm_marks')
-const averageEndsemMarks = calculateAverage('Endsem_marks')
-const averageOverallPercentage = calculateAverage('Overall_percentage')
-  // EXCEL FILE UPLOAD FUNCTION
+  // EXCEL AND CSV FILE UPLOAD
 
   const handleFileUpload = (event) => {
     const file = event.target.files[0]
@@ -208,10 +275,16 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
     reader.onload = (e) => {
       try {
         const workbook = XLSX.read(e.target.result, {
-          type: 'array'
+          type: 'array',
+          cellDates: true
         })
 
         const sheetName = workbook.SheetNames[0]
+
+        if (!sheetName) {
+          throw new Error('No worksheet found in this file.')
+        }
+
         const worksheet = workbook.Sheets[sheetName]
 
         const rows = XLSX.utils.sheet_to_json(worksheet, {
@@ -219,40 +292,31 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
         })
 
         if (rows.length === 0) {
-          throw new Error('The Excel file contains no records.')
+          throw new Error('The file contains no records.')
         }
 
-        const columns = Object.keys(rows[0])
+        const uploadedColumns = Object.keys(rows[0])
 
-        const completelyEmpty = columns.filter((column) =>
-          rows.every((row) => {
-            const value = row[column]
+        const completelyEmpty = uploadedColumns.filter(
+          (column) =>
+            rows.every((row) => {
+              const value = row[column]
 
-            return (
-              value === null ||
-              value === undefined ||
-              String(value).trim() === ''
-            )
-          })
+              return (
+                value === null ||
+                value === undefined ||
+                String(value).trim() === ''
+              )
+            })
         )
 
         setEmptyColumns(completelyEmpty)
-
-        console.log('Empty Columns:', completelyEmpty)
-
-        console.log(
-          'Usable Columns:',
-          columns.filter(
-            (column) => !completelyEmpty.includes(column)
-          )
-        )
-
         setDataset(rows)
         setFileName(file.name)
 
         console.log('Dataset:', rows)
-        console.log('Columns:', Object.keys(rows[0]))
-        console.log('First Record:', rows[0])
+        console.log('Columns:', uploadedColumns)
+        console.log('Empty Columns:', completelyEmpty)
       } catch (error) {
         setUploadError(error.message)
         setDataset([])
@@ -273,9 +337,10 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
   return (
     <div className="dashboard">
 
-      {/* Sidebar */}
+      {/* SIDEBAR */}
 
       <aside className="sidebar">
+
         <div className="logo">
           <div className="logo-icon">I</div>
           <h2>InsightOS</h2>
@@ -309,15 +374,17 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
           <Settings size={19} />
           Settings
         </div>
+
       </aside>
 
-      {/* Main Content */}
+      {/* MAIN CONTENT */}
 
       <main className="main-content">
 
-        {/* Topbar */}
+        {/* TOPBAR */}
 
         <header className="topbar">
+
           <div>
             <h2>Dashboard</h2>
             <p>Welcome to your analytics workspace</p>
@@ -328,11 +395,13 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
             <Bell size={20} />
             <div className="avatar">D</div>
           </div>
+
         </header>
 
-        {/* Welcome Section */}
+        {/* WELCOME SECTION */}
 
         <section className="welcome-section">
+
           <div>
             <h1>Analytics Overview</h1>
             <p>Monitor, explore and understand your data.</p>
@@ -349,24 +418,28 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
               hidden
             />
           </label>
+
         </section>
 
-        {/* Upload Error */}
+        {/* UPLOAD ERROR */}
 
         {uploadError && (
           <p className="quality-warning">{uploadError}</p>
         )}
 
-        {/* Universal Data Overview */}
+        {/* UNIVERSAL DATA OVERVIEW */}
 
         {dataset.length > 0 && (
+
           <section className="overview-section">
+
             <div className="section-heading">
               <h2>Dataset Overview</h2>
               <p>Key statistics from your uploaded data</p>
             </div>
 
             <div className="overview-grid">
+
               <div className="overview-card">
                 <span>Total Records</span>
                 <h2>{totalRecords}</h2>
@@ -391,104 +464,92 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
                 <span>Missing Values</span>
                 <h2>{totalMissingValues}</h2>
               </div>
+
             </div>
+
           </section>
+
         )}
 
-        {/* Department Distribution */}
+        {/* UNIVERSAL COLUMN ANALYSIS */}
 
         {dataset.length > 0 && (
+
           <section className="chart-section">
+
             <div className="section-heading">
-              <h2>Department Distribution</h2>
-              <p>Student count across departments</p>
+              <h2>Column Intelligence</h2>
+              <p>Automatically detected column types</p>
             </div>
 
             <div className="chart-card">
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie
-                    data={[]}
-                    dataKey="students"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={100}
-                    label
-                  >
-                    {[].map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={['#8b5cf6', '#06b6d4', '#ec4899'][index % 3]}
-                      />
-                    ))}
-                  </Pie>
 
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
+              <div className="quality-stats">
+
+                <div className="quality-item">
+                  <span>Numeric</span>
+                  <h2>{numericColumns.length}</h2>
+                </div>
+
+                <div className="quality-item">
+                  <span>Categorical</span>
+                  <h2>{categoricalColumns.length}</h2>
+                </div>
+
+                <div className="quality-item">
+                  <span>Date</span>
+                  <h2>{dateColumns.length}</h2>
+                </div>
+
+                <div className="quality-item">
+                  <span>Identifiers</span>
+                  <h2>{identifierColumns.length}</h2>
+                </div>
+
+              </div>
+
+              <div className="table-container">
+
+                <table>
+
+                  <thead>
+                    <tr>
+                      <th>Column Name</th>
+                      <th>Detected Type</th>
+                      <th>Filled Values</th>
+                      <th>Missing Values</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {columnAnalysis.map((column) => (
+                      <tr key={column.name}>
+                        <td>{column.name}</td>
+                        <td>{column.type}</td>
+                        <td>{column.filled}</td>
+                        <td>{column.missing}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+
+                </table>
+
+              </div>
+
             </div>
+
           </section>
+
         )}
 
-        
-
-        
-
-        {/* Performance Data Availability */}
-
-        {dataset.length > 0 && (
-          <section className="chart-section">
-            <div className="section-heading">
-              <h2>Performance Analytics</h2>
-              <p>Checking the availability of student performance data</p>
-            </div>
-
-            <div className="chart-card">
-              {availablePerformanceFields.length > 0 ? (
-                <div>
-                  <h3>Performance data available</h3>
-                  <p>
-                    The following fields contain valid numeric data:
-                  </p>
-
-                  <ul>
-                    {availablePerformanceFields.map((field) => (
-                      <li key={field.key}>{field.label}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <div>
-                  <h3>No performance data available</h3>
-                  <p>
-                    Performance analytics cannot be calculated because
-                    the performance columns contain no valid numeric
-                    values.
-                  </p>
-                </div>
-              )}
-
-              {unavailablePerformanceFields.length > 0 && (
-                <div className="quality-warning">
-                  <strong>Fields without usable performance data:</strong>
-                  <p>
-                    {unavailablePerformanceFields
-                      .map((field) => field.label)
-                      .join(', ')}
-                  </p>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* Dataset Preview */}
+        {/* DATASET PREVIEW */}
 
         {dataset.length > 0 ? (
+
           <section className="data-section">
 
             <div className="data-header">
+
               <div>
                 <h2>Dataset Preview</h2>
                 <p>{fileName}</p>
@@ -497,40 +558,29 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
               <div className="data-count">
                 {dataset.length} Records
               </div>
+
             </div>
 
-            {/* Dataset Summary */}
-
-            <div className="data-summary">
-              <div className="summary-card">
-                <span>Total Records</span>
-                <h2>{dataset.length}</h2>
-              </div>
-
-              <div className="summary-card">
-                <span>Total Columns</span>
-                <h2>{Object.keys(dataset[0]).length}</h2>
-              </div>
-            </div>
-
-            {/* Data Quality Monitor */}
+            {/* DATA QUALITY MONITOR */}
 
             <div className="quality-monitor">
+
               <div className="quality-header">
+
                 <div>
                   <h3>Data Quality Monitor</h3>
                   <p>Overview of your dataset health</p>
                 </div>
 
                 <CheckCircle2 size={22} />
+
               </div>
 
               <div className="quality-stats">
+
                 <div className="quality-item">
                   <span>Usable Columns</span>
-                  <h2>
-                    {Object.keys(dataset[0]).length - emptyColumns.length}
-                  </h2>
+                  <h2>{totalColumns - emptyColumns.length}</h2>
                 </div>
 
                 <div className="quality-item">
@@ -540,49 +590,56 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
 
                 <div className="quality-item">
                   <span>Data Completeness</span>
-                  <h2>
-                    {(
-                      ((Object.keys(dataset[0]).length - emptyColumns.length) /
-                        Object.keys(dataset[0]).length) *
-                      100
-                    ).toFixed(1)}%
-                  </h2>
+                  <h2>{dataCompleteness}%</h2>
                 </div>
+
               </div>
 
               {emptyColumns.length > 0 && (
+
                 <div className="quality-warning">
-                  <strong>Incomplete Data Detected</strong>
-                  <p>These columns contain no data:</p>
+                  <strong>Empty Columns Detected</strong>
                   <p>{emptyColumns.join(', ')}</p>
                 </div>
+
               )}
+
             </div>
 
-            {/* Data Table */}
+            {/* DATA TABLE */}
 
             <div className="table-container">
+
               <table>
+
                 <thead>
                   <tr>
-                    {Object.keys(dataset[0]).map((column) => (
+                    {columns.map((column) => (
                       <th key={column}>{column}</th>
                     ))}
                   </tr>
                 </thead>
 
                 <tbody>
+
                   {dataset.slice(0, 10).map((row, index) => (
+
                     <tr key={index}>
-                      {Object.keys(dataset[0]).map((column) => (
+
+                      {columns.map((column) => (
                         <td key={column}>
                           {String(row[column] ?? '')}
                         </td>
                       ))}
+
                     </tr>
+
                   ))}
+
                 </tbody>
+
               </table>
+
             </div>
 
             <p className="preview-note">
@@ -590,8 +647,11 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
             </p>
 
           </section>
+
         ) : (
+
           <section className="empty-state">
+
             <div className="empty-icon">
               <Database size={32} />
             </div>
@@ -602,10 +662,13 @@ const averageOverallPercentage = calculateAverage('Overall_percentage')
               Upload an Excel or CSV dataset to begin exploring
               your data.
             </p>
+
           </section>
+
         )}
 
       </main>
+
     </div>
   )
 }
