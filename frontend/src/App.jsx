@@ -325,6 +325,91 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
   .slice(0, 6)
 
 
+  // AUTOMATED DATA INSIGHTS
+
+  const automaticInsights = []
+
+  numericColumns.forEach((column) => {
+    automaticInsights.push({
+      title: `${column.name} — Average`,
+      description: `The average value is ${column.average}.`,
+      type: 'numeric'
+    })
+
+    automaticInsights.push({
+      title: `${column.name} — Range`,
+      description: `Values range from ${column.minimum} to ${column.maximum}.`,
+      type: 'numeric'
+    })
+
+    automaticInsights.push({
+      title: `${column.name} — Median`,
+      description: `The median value is ${column.median}.`,
+      type: 'numeric'
+    })
+  })
+
+  if (totalMissingValues > 0) {
+    automaticInsights.push({
+      title: 'Missing Data Detected',
+      description: `The dataset contains ${totalMissingValues} missing values.`,
+      type: 'quality'
+    })
+  } else if (dataset.length > 0) {
+    automaticInsights.push({
+      title: 'Complete Dataset',
+      description: 'No missing values were detected in the dataset.',
+      type: 'quality'
+    })
+  }
+
+  // COLUMN MISSING VALUE WARNINGS
+
+  columnAnalysis.forEach((column) => {
+    if (column.missing > 0 && column.filled + column.missing > 0) {
+      const missingPercentage = (
+        (column.missing / (column.filled + column.missing)) * 100
+      ).toFixed(1)
+
+      if (Number(missingPercentage) >= 20) {
+        automaticInsights.push({
+          title: `${column.name} — High Missing Data`,
+          description: `${missingPercentage}% of values are missing (${column.missing} out of ${column.filled + column.missing} records).`,
+          type: 'quality'
+        })
+      }
+    }
+  })
+
+
+  // CATEGORY LEADER INSIGHTS
+
+  automaticCharts.forEach((chart) => {
+    const topCategory = chart.data[0]
+
+    if (topCategory) {
+      automaticInsights.push({
+        title: `${chart.title} — Leading Category`,
+        description: `${topCategory.name} has the highest number of records (${topCategory.count}).`,
+        type: 'categorical'
+      })
+    }
+  })
+
+  numericCharts.forEach((chart) => {
+    const topCategory = chart.data[0]
+
+    if (topCategory) {
+      automaticInsights.push({
+        title: `${chart.title} — Highest Average`,
+        description: `${topCategory.name} has the highest average value (${topCategory.average}).`,
+        type: 'numeric'
+      })
+    }
+  })
+
+
+
   // UNIVERSAL OVERVIEW CALCULATIONS
 
   const totalRecords = dataset.length
@@ -651,6 +736,38 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
           </section>
 
         )}
+
+        {/* AUTOMATED INSIGHTS */}
+
+        {dataset.length > 0 && (
+          <section className="data-section">
+
+            <div className="data-header">
+              <h2>Automated Data Insights</h2>
+              <span>{automaticInsights.length} Insights Generated</span>
+            </div>
+
+            {automaticInsights.length > 0 ? (
+              <div className="overview-grid">
+
+                {automaticInsights.map((insight, index) => (
+                  <div className="overview-card" key={index}>
+
+                    <h3>{insight.title}</h3>
+
+                    <p>{insight.description}</p>
+
+                  </div>
+                ))}
+
+              </div>
+            ) : (
+              <p>No insights available for this dataset.</p>
+            )}
+
+          </section>
+        )}
+
         
         {/* AUTOMATIC CHARTS */}
 
