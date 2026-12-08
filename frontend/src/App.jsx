@@ -13,6 +13,19 @@ import {
 
 import { useState } from 'react'
 import * as XLSX from 'xlsx'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend
+} from 'recharts'
 
 import './App.css'
 
@@ -239,6 +252,33 @@ const isDate =
     (total, column) => total + column.missing,
     0
   )
+
+  // AUTOMATIC CHART DATA GENERATION
+
+const automaticCharts = categoricalColumns.map((column) => {
+  const counts = new Map()
+
+  dataset.forEach((row) => {
+    const value = String(row[column.name]).trim()
+
+    if (value !== '') {
+      counts.set(value, (counts.get(value) || 0) + 1)
+    }
+  })
+
+  const chartData = Array.from(counts.entries())
+    .map(([name, count]) => ({
+      name,
+      count
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8)
+
+  return {
+    title: `${column.name} Distribution`,
+    data: chartData
+  }
+}).filter((chart) => chart.data.length > 1)
 
   // UNIVERSAL OVERVIEW CALCULATIONS
 
@@ -565,6 +605,62 @@ const isDate =
 
           </section>
 
+        )}
+        {/* AUTOMATIC CHARTS */}
+
+        {dataset.length > 0 && (
+          <section className="data-section">
+
+            <div className="data-header">
+              <h2>Automatic Data Visualizations</h2>
+              <span>{automaticCharts.length} Charts Generated</span>
+            </div>
+
+            {automaticCharts.length > 0 ? (
+              <div className="overview-grid">
+
+                {automaticCharts.map((chart, index) => (
+                  <div className="overview-card" key={index}>
+
+                    <h3>{chart.title}</h3>
+
+                    <ResponsiveContainer width="100%" height={280}>
+                      <BarChart data={chart.data}>
+
+                        <CartesianGrid strokeDasharray="3 3" />
+
+                        <XAxis
+                          dataKey="name"
+                          angle={-25}
+                          textAnchor="end"
+                          height={80}
+                          interval={0}
+                        />
+
+                        <YAxis allowDecimals={false} />
+
+                        <Tooltip />
+
+                        <Legend />
+
+                        <Bar
+                          dataKey="count"
+                          name="Records"
+                          fill="#8884d8"
+                        />
+
+                      </BarChart>
+                    </ResponsiveContainer>
+
+                  </div>
+                ))}
+
+              </div>
+            ) : (
+              <p>No suitable categorical data available for charts.</p>
+            )}
+
+          </section>
         )}
 
         {/* DATASET PREVIEW */}
