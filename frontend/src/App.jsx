@@ -280,6 +280,51 @@ const automaticCharts = categoricalColumns.map((column) => {
   }
 }).filter((chart) => chart.data.length > 1)
 
+// AUTOMATIC NUMERIC CHART DATA GENERATION
+
+const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
+  return numericColumns.map((numericColumn) => {
+    const groups = new Map()
+
+    dataset.forEach((row) => {
+      const category = String(row[categoryColumn.name] ?? '').trim()
+      const rawValue = row[numericColumn.name]
+
+      if (category === '' || rawValue === '') return
+
+      const value = Number(rawValue)
+
+      if (!Number.isFinite(value)) return
+
+      if (!groups.has(category)) {
+        groups.set(category, {
+          sum: 0,
+          count: 0
+        })
+      }
+
+      const group = groups.get(category)
+      group.sum += value
+      group.count += 1
+    })
+
+    const chartData = Array.from(groups.entries())
+      .map(([name, group]) => ({
+        name,
+        average: Number((group.sum / group.count).toFixed(2))
+      }))
+      .sort((a, b) => b.average - a.average)
+      .slice(0, 8)
+
+    return {
+      title: `Average ${numericColumn.name} by ${categoryColumn.name}`,
+      data: chartData
+    }
+  })
+}).filter((chart) => chart.data.length > 1)
+  .slice(0, 6)
+
+
   // UNIVERSAL OVERVIEW CALCULATIONS
 
   const totalRecords = dataset.length
@@ -606,6 +651,7 @@ const automaticCharts = categoricalColumns.map((column) => {
           </section>
 
         )}
+        
         {/* AUTOMATIC CHARTS */}
 
         {dataset.length > 0 && (
@@ -613,14 +659,18 @@ const automaticCharts = categoricalColumns.map((column) => {
 
             <div className="data-header">
               <h2>Automatic Data Visualizations</h2>
-              <span>{automaticCharts.length} Charts Generated</span>
+              <span>
+                {automaticCharts.length + numericCharts.length} Charts Generated
+              </span>
             </div>
 
-            {automaticCharts.length > 0 ? (
+            {automaticCharts.length > 0 || numericCharts.length > 0 ? (
               <div className="overview-grid">
 
+                {/* CATEGORICAL CHARTS */}
+
                 {automaticCharts.map((chart, index) => (
-                  <div className="overview-card" key={index}>
+                  <div className="overview-card" key={`category-${index}`}>
 
                     <h3>{chart.title}</h3>
 
@@ -655,9 +705,47 @@ const automaticCharts = categoricalColumns.map((column) => {
                   </div>
                 ))}
 
+                {/* NUMERIC CHARTS */}
+
+                {numericCharts.map((chart, index) => (
+                  <div className="overview-card" key={`numeric-${index}`}>
+
+                    <h3>{chart.title}</h3>
+
+                    <ResponsiveContainer width="100%" height={280}>
+                      <BarChart data={chart.data}>
+
+                        <CartesianGrid strokeDasharray="3 3" />
+
+                        <XAxis
+                          dataKey="name"
+                          angle={-25}
+                          textAnchor="end"
+                          height={80}
+                          interval={0}
+                        />
+
+                        <YAxis />
+
+                        <Tooltip />
+
+                        <Legend />
+
+                        <Bar
+                          dataKey="average"
+                          name="Average"
+                          fill="#82ca9d"
+                        />
+
+                      </BarChart>
+                    </ResponsiveContainer>
+
+                  </div>
+                ))}
+
               </div>
             ) : (
-              <p>No suitable categorical data available for charts.</p>
+              <p>No suitable data available for automatic charts.</p>
             )}
 
           </section>
