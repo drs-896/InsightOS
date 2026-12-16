@@ -33,6 +33,7 @@ function App() {
   const [dataset, setDataset] = useState([])
   const [fileName, setFileName] = useState('')
   const [uploadError, setUploadError] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
   const [emptyColumns, setEmptyColumns] = useState([])
 
   // UNIVERSAL DATA ENGINE
@@ -408,7 +409,15 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
     }
   })
 
+  // DATASET SEARCH
 
+  const filteredDataset = dataset.filter((row) =>
+    columns.some((column) =>
+      String(row[column] ?? '')
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase())
+    )
+  )
 
   // UNIVERSAL OVERVIEW CALCULATIONS
 
@@ -935,7 +944,13 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
             {/* DATA TABLE */}
 
             <div className="table-container">
-
+              <input
+                type="text"
+                className="table-search"
+                placeholder="Search across all columns..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
               <table>
 
                 <thead>
@@ -948,7 +963,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
 
                 <tbody>
 
-                  {dataset.slice(0, 10).map((row, index) => (
+                  {filteredDataset.slice(0, 10).map((row, index) => (
 
                     <tr key={index}>
 
@@ -969,7 +984,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
             </div>
 
             <p className="preview-note">
-              Showing first {Math.min(dataset.length, 10)} of {dataset.length} records.
+              Showing {Math.min(filteredDataset.length, 10)} of {filteredDataset.length} matching records.
             </p>
 
           </section>
