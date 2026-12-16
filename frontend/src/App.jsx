@@ -713,6 +713,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
               </div>
 
               <div className="table-container">
+                
 
                 <table>
 
@@ -796,14 +797,20 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                 {/* CATEGORICAL CHARTS */}
 
                 {automaticCharts.map((chart, index) => (
-                  <div className="overview-card" key={`category-${index}`}>
+                  <div className="overview-card chart-card" key={`category-${index}`}>
 
                     <h3>{chart.title}</h3>
 
                     <ResponsiveContainer width="100%" height={280}>
-                      <BarChart data={chart.data}>
-
-                        <CartesianGrid strokeDasharray="3 3" />
+                      <BarChart
+                        data={chart.data}
+                        barCategoryGap="25%"
+                      >
+                        <CartesianGrid
+                          stroke="#343852"
+                          strokeDasharray="3 5"
+                          vertical={false}
+                        />
 
                         <XAxis
                           dataKey="name"
@@ -811,20 +818,43 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                           textAnchor="end"
                           height={80}
                           interval={0}
+                          tick={{ fill: '#a5abc5', fontSize: 11 }}
+                          axisLine={{ stroke: '#454967' }}
+                          tickLine={false}
                         />
 
-                        <YAxis allowDecimals={false} />
+                        <YAxis
+                          allowDecimals={false}
+                          tick={{ fill: '#a5abc5', fontSize: 11 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
 
-                        <Tooltip />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#202540',
+                            border: '1px solid #7655c9',
+                            borderRadius: '10px',
+                            color: '#ffffff'
+                          }}
+                          itemStyle={{ color: '#c4b5fd' }}
+                          cursor={{ fill: 'rgba(139, 92, 246, 0.08)' }}
+                        />
 
-                        <Legend />
+                        <Legend
+                          wrapperStyle={{
+                            color: '#cbd0e5',
+                            fontSize: '12px'
+                          }}
+                        />
 
                         <Bar
                           dataKey="count"
                           name="Records"
-                          fill="#8884d8"
+                          fill="#8b5cf6"
+                          radius={[8, 8, 0, 0]}
+                          maxBarSize={55}
                         />
-
                       </BarChart>
                     </ResponsiveContainer>
 
@@ -834,14 +864,21 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                 {/* NUMERIC CHARTS */}
 
                 {numericCharts.map((chart, index) => (
-                  <div className="overview-card" key={`numeric-${index}`}>
+                  <div className="overview-card chart-card" key={`numeric-${index}`}>
 
                     <h3>{chart.title}</h3>
 
+                    
                     <ResponsiveContainer width="100%" height={280}>
-                      <BarChart data={chart.data}>
-
-                        <CartesianGrid strokeDasharray="3 3" />
+                      <BarChart
+                        data={chart.data}
+                        barCategoryGap="25%"
+                      >
+                        <CartesianGrid
+                          stroke="#343852"
+                          strokeDasharray="3 5"
+                          vertical={false}
+                        />
 
                         <XAxis
                           dataKey="name"
@@ -849,22 +886,45 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                           textAnchor="end"
                           height={80}
                           interval={0}
+                          tick={{ fill: '#a5abc5', fontSize: 11 }}
+                          axisLine={{ stroke: '#454967' }}
+                          tickLine={false}
                         />
 
-                        <YAxis />
+                        <YAxis
+                          tick={{ fill: '#a5abc5', fontSize: 11 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
 
-                        <Tooltip />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#202540',
+                            border: '1px solid #7655c9',
+                            borderRadius: '10px',
+                            color: '#ffffff'
+                          }}
+                          itemStyle={{ color: '#c4b5fd' }}
+                          cursor={{ fill: 'rgba(139, 92, 246, 0.08)' }}
+                        />
 
-                        <Legend />
+                        <Legend
+                          wrapperStyle={{
+                            color: '#cbd0e5',
+                            fontSize: '12px'
+                          }}
+                        />
 
                         <Bar
                           dataKey="average"
                           name="Average"
-                          fill="#82ca9d"
+                          fill="#8b5cf6"
+                          radius={[8, 8, 0, 0]}
+                          maxBarSize={55}
                         />
-
                       </BarChart>
                     </ResponsiveContainer>
+
 
                   </div>
                 ))}
