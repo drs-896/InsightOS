@@ -34,6 +34,8 @@ function App() {
   const [fileName, setFileName] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
+  const [sortColumn, setSortColumn] = useState('')
+  const [sortDirection, setSortDirection] = useState('asc')
   const [emptyColumns, setEmptyColumns] = useState([])
 
   // UNIVERSAL DATA ENGINE
@@ -418,6 +420,34 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
         .includes(searchTerm.toLowerCase())
     )
   )
+  // DATASET SORTING
+
+  const sortedDataset = [...filteredDataset].sort((a, b) => {
+    if (!sortColumn) return 0
+
+    const valueA = a[sortColumn]
+    const valueB = b[sortColumn]
+
+    const columnType = columnAnalysis.find(
+      (column) => column.name === sortColumn
+    )?.type
+
+    let comparison = 0
+
+    if (columnType === 'numeric') {
+      comparison = Number(valueA) - Number(valueB)
+    } else if (columnType === 'date') {
+      comparison = new Date(valueA) - new Date(valueB)
+    } else {
+      comparison = String(valueA ?? '').localeCompare(
+        String(valueB ?? ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' }
+      )
+    }
+
+    return sortDirection === 'asc' ? comparison : -comparison
+  })
 
   // UNIVERSAL OVERVIEW CALCULATIONS
 
@@ -1011,6 +1041,29 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+              <div className="table-controls">
+                <select
+                  value={sortColumn}
+                  onChange={(e) => setSortColumn(e.target.value)}
+                >
+                  <option value="">Sort by column</option>
+                  {columns.map((column) => (
+                    <option key={column} value={column}>
+                      {column}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  onClick={() =>
+                    setSortDirection(
+                      sortDirection === 'asc' ? 'desc' : 'asc'
+                    )
+                  }
+                >
+                  {sortDirection === 'asc' ? 'Ascending ↑' : 'Descending ↓'}
+                </button>
+              </div>
               <table>
 
                 <thead>
@@ -1023,7 +1076,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
 
                 <tbody>
 
-                  {filteredDataset.slice(0, 10).map((row, index) => (
+                  {sortedDataset.slice(0, 10).map((row, index) => (
 
                     <tr key={index}>
 
