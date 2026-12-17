@@ -36,6 +36,8 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('')
   const [sortColumn, setSortColumn] = useState('')
   const [sortDirection, setSortDirection] = useState('asc')
+  const [filterColumn, setFilterColumn] = useState('')
+  const [filterValue, setFilterValue] = useState('')
   const [emptyColumns, setEmptyColumns] = useState([])
 
   // UNIVERSAL DATA ENGINE
@@ -420,9 +422,20 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
         .includes(searchTerm.toLowerCase())
     )
   )
+
+
+  // CATEGORY FILTERING
+
+  const categoryFilteredDataset = filteredDataset.filter((row) => {
+    if (!filterColumn || !filterValue) return true
+
+    return String(row[filterColumn] ?? '') === filterValue
+  })
+
+
   // DATASET SORTING
 
-  const sortedDataset = [...filteredDataset].sort((a, b) => {
+  const sortedDataset = [...categoryFilteredDataset].sort((a, b) => {
     if (!sortColumn) return 0
 
     const valueA = a[sortColumn]
@@ -1063,6 +1076,39 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                 >
                   {sortDirection === 'asc' ? 'Ascending ↑' : 'Descending ↓'}
                 </button>
+                <select
+                  value={filterColumn}
+                  onChange={(e) => {
+                    setFilterColumn(e.target.value)
+                    setFilterValue('')
+                  }}
+                >
+                  <option value="">Filter by category</option>
+                  {categoricalColumns.map((column) => (
+                    <option key={column.name} value={column.name}>
+                      {column.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={filterValue}
+                  onChange={(e) => setFilterValue(e.target.value)}
+                  disabled={!filterColumn}
+                >
+                  <option value="">All values</option>
+                  {filterColumn &&
+                    [...new Set(
+                      dataset.map((row) => String(row[filterColumn] ?? ''))
+                    )]
+                      .filter((value) => value.trim() !== '')
+                      .sort()
+                      .map((value) => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                </select>
               </div>
               <table>
 
@@ -1097,7 +1143,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
             </div>
 
             <p className="preview-note">
-              Showing {Math.min(filteredDataset.length, 10)} of {filteredDataset.length} matching records.
+              Showing {Math.min(sortedDataset.length, 10)} of {sortedDataset.length} matching records.
             </p>
 
           </section>
