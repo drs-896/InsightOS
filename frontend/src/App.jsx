@@ -38,6 +38,8 @@ function App() {
   const [sortDirection, setSortDirection] = useState('asc')
   const [filterColumn, setFilterColumn] = useState('')
   const [filterValue, setFilterValue] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const rowsPerPage = 10
   const [emptyColumns, setEmptyColumns] = useState([])
 
   // UNIVERSAL DATA ENGINE
@@ -461,6 +463,16 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
 
     return sortDirection === 'asc' ? comparison : -comparison
   })
+  // DATASET PAGINATION
+
+  const totalPages = Math.ceil(sortedDataset.length / rowsPerPage)
+
+  const startIndex = (currentPage - 1) * rowsPerPage
+
+  const paginatedDataset = sortedDataset.slice(
+    startIndex,
+    startIndex + rowsPerPage
+  )
 
   // UNIVERSAL OVERVIEW CALCULATIONS
 
@@ -781,6 +793,25 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                   </tbody>
 
                 </table>
+                <div className="pagination-controls">
+                  <button
+                    onClick={() => setCurrentPage((prev) => prev - 1)}
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </button>
+
+                  <span>
+                    Page {totalPages === 0 ? 0 : currentPage} of {totalPages}
+                  </span>
+
+                  <button
+                    onClick={() => setCurrentPage((prev) => prev + 1)}
+                    disabled={currentPage >= totalPages}
+                  >
+                    Next
+                  </button>
+                </div>
 
               </div>
 
@@ -1052,12 +1083,18 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                 className="table-search"
                 placeholder="Search across all columns..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value)
+                  setCurrentPage(1)
+                }}
               />
               <div className="table-controls">
                 <select
                   value={sortColumn}
-                  onChange={(e) => setSortColumn(e.target.value)}
+                  onChange={(e) => {
+                    setSortColumn(e.target.value)
+                    setCurrentPage(1)
+                  }}
                 >
                   <option value="">Sort by column</option>
                   {columns.map((column) => (
@@ -1068,11 +1105,12 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                 </select>
 
                 <button
-                  onClick={() =>
+                  onClick={() => {
                     setSortDirection(
                       sortDirection === 'asc' ? 'desc' : 'asc'
                     )
-                  }
+                    setCurrentPage(1)
+                  }}
                 >
                   {sortDirection === 'asc' ? 'Ascending ↑' : 'Descending ↓'}
                 </button>
@@ -1081,6 +1119,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                   onChange={(e) => {
                     setFilterColumn(e.target.value)
                     setFilterValue('')
+                    setCurrentPage(1)
                   }}
                 >
                   <option value="">Filter by category</option>
@@ -1093,7 +1132,10 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
 
                 <select
                   value={filterValue}
-                  onChange={(e) => setFilterValue(e.target.value)}
+                  onChange={(e) => {
+                    setFilterValue(e.target.value)
+                    setCurrentPage(1)
+                  }}
                   disabled={!filterColumn}
                 >
                   <option value="">All values</option>
@@ -1122,7 +1164,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
 
                 <tbody>
 
-                  {sortedDataset.slice(0, 10).map((row, index) => (
+                  {paginatedDataset.map((row, index) => (
 
                     <tr key={index}>
 
@@ -1143,7 +1185,8 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
             </div>
 
             <p className="preview-note">
-              Showing {Math.min(sortedDataset.length, 10)} of {sortedDataset.length} matching records.
+              Showing {sortedDataset.length === 0 ? 0 : startIndex + 1}–
+              {Math.min(startIndex + rowsPerPage, sortedDataset.length)} of {sortedDataset.length} matching records.
             </p>
 
           </section>
