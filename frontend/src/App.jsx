@@ -259,6 +259,17 @@ const isDate =
     (total, column) => total + column.missing,
     0
   )
+  // DUPLICATE RECORD DETECTION
+
+  const uniqueRows = new Set(
+    dataset.map((row) => JSON.stringify(row))
+  )
+
+  const totalDuplicateRecords = dataset.length - uniqueRows.size
+
+  const duplicatePercentage = dataset.length > 0
+    ? ((totalDuplicateRecords / dataset.length) * 100).toFixed(2)
+    : 0
 
   // AUTOMATIC CHART DATA GENERATION
 
@@ -494,7 +505,9 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
   const dataCompleteness = totalCells > 0
     ? ((filledCells / totalCells) * 100).toFixed(1)
     : 0
+  // DUPLICATE RECORD DETECTION
 
+  
   // EXCEL AND CSV FILE UPLOAD
 
   const handleFileUpload = (event) => {
@@ -722,6 +735,12 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
               <div className="overview-card">
                 <span>Data Completeness</span>
                 <h2>{dataCompleteness}%</h2>
+              </div>
+
+              <div className="quality-item">
+                <span>Duplicate Records</span>
+                <h2>{totalDuplicateRecords}</h2>
+                <small>{duplicatePercentage}% of total records</small>
               </div>
 
             </div>
@@ -1071,6 +1090,15 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                   <p>{emptyColumns.join(', ')}</p>
                 </div>
 
+              )}
+              {totalDuplicateRecords > 0 && (
+                <div className="quality-warning">
+                  <strong>Duplicate Records Detected</strong>
+                  <p>
+                    {totalDuplicateRecords} duplicate records found
+                    ({duplicatePercentage}% of your dataset).
+                  </p>
+                </div>
               )}
 
             </div>

@@ -667,3 +667,16 @@ grid-template-columns: 1fr;
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Duplicate Record Warning */
+
+.quality-warning {
+  margin-top: 16px;
+}
+
+.quality-item small {
+  display: block;
+  margin-top: 5px;
+  color: #a99bcf;
+  font-size: 12px;
+}
