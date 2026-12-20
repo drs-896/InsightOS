@@ -628,3 +628,42 @@ grid-template-columns: 1fr;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
 }
 
+/* Pagination Controls */
+
+.pagination-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  margin: 24px 0;
+  padding: 16px;
+}
+
+.pagination-controls button {
+  background: #252044;
+  color: #ffffff;
+  border: 1px solid #51458a;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.pagination-controls button:hover:not(:disabled) {
+  background: #7657d5;
+  border-color: #9278ed;
+  transform: translateY(-2px);
+}
+
+.pagination-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pagination-controls span {
+  color: #c5bddf;
+  font-size: 13px;
+  font-weight: 600;
+}
