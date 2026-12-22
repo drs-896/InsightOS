@@ -31,7 +31,9 @@ import './App.css'
 
 function App() {
   const [dataset, setDataset] = useState([])
+  const [activePage, setActivePage] = useState('Dashboard')
   const [fileName, setFileName] = useState('')
+  const [savedDatasets, setSavedDatasets] = useState([])
   const [uploadError, setUploadError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [sortColumn, setSortColumn] = useState('')
@@ -561,6 +563,17 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
         setDataset(rows)
         setFileName(file.name)
 
+        const newDataset = {
+          id: Date.now(),
+          name: file.name,
+          data: rows,
+          columns: uploadedColumns,
+          records: rows.length,
+          emptyColumns: completelyEmpty
+        }
+
+        setSavedDatasets((prev) => [...prev, newDataset])
+
         console.log('Dataset:', rows)
         console.log('Columns:', uploadedColumns)
         console.log('Empty Columns:', completelyEmpty)
@@ -577,6 +590,19 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
     }
 
     reader.readAsArrayBuffer(file)
+  }
+  const handleOpenDataset = (savedDataset) => {
+    setDataset(savedDataset.data)
+    setFileName(savedDataset.name)
+    setEmptyColumns(savedDataset.emptyColumns)
+    setActivePage('Dashboard')
+
+    setSearchTerm('')
+    setSortColumn('')
+    setSortDirection('asc')
+    setFilterColumn('')
+    setFilterValue('')
+    setCurrentPage(1)
   }
 
   // DASHBOARD UI
@@ -596,28 +622,43 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
         <p className="nav-label">WORKSPACE</p>
 
         <nav>
-          <div className="nav-item active">
+          <div
+            className={`nav-item ${activePage === 'Dashboard' ? 'active' : ''}`}
+            onClick={() => setActivePage('Dashboard')}
+          >
             <LayoutDashboard size={19} />
             Dashboard
           </div>
 
-          <div className="nav-item">
+          <div
+            className={`nav-item ${activePage === 'Datasets' ? 'active' : ''}`}
+            onClick={() => setActivePage('Datasets')}
+          >
             <Database size={19} />
             Datasets
           </div>
 
-          <div className="nav-item">
+          <div
+            className={`nav-item ${activePage === 'Analytics' ? 'active' : ''}`}
+            onClick={() => setActivePage('Analytics')}
+          >
             <ChartNoAxesCombined size={19} />
             Analytics
           </div>
 
-          <div className="nav-item">
+          <div
+            className={`nav-item ${activePage === 'Reports' ? 'active' : ''}`}
+            onClick={() => setActivePage('Reports')}
+          >
             <FileSpreadsheet size={19} />
             Reports
           </div>
         </nav>
 
-        <div className="sidebar-bottom">
+        <div
+          className={`sidebar-bottom ${activePage === 'Settings' ? 'active' : ''}`}
+          onClick={() => setActivePage('Settings')}
+        >
           <Settings size={19} />
           Settings
         </div>
@@ -633,9 +674,13 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
         <header className="topbar">
 
           <div>
-            <h2>Dashboard</h2>
-            <p>Welcome to your analytics workspace</p>
-          </div>
+          <h2>{activePage}</h2>
+          <p>
+            {activePage === 'Dashboard'
+              ? 'Welcome to your analytics workspace'
+              : `Manage your ${activePage.toLowerCase()} workspace`}
+          </p>
+        </div>
 
           <div className="top-actions">
             <Search size={20} />
@@ -644,6 +689,8 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
           </div>
 
         </header>
+        {activePage === 'Dashboard' && (
+          <>
 
         {/* WELCOME SECTION */}
 
@@ -1237,7 +1284,66 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
           </section>
 
         )}
+        </>
+      )}
 
+      {activePage === 'Datasets' && (
+          <section className="data-section">
+
+            <div className="data-header">
+              <div>
+                <h2>Your Datasets</h2>
+                <p>View and manage your uploaded datasets.</p>
+              </div>
+
+              <span>{savedDatasets.length} Datasets</span>
+            </div>
+
+            {savedDatasets.length > 0 ? (
+              <div className="overview-grid">
+
+                {savedDatasets.map((savedDataset) => (
+                  <div className="overview-card" key={savedDataset.id}>
+
+                    <h3>{savedDataset.name}</h3>
+
+                    <p>{savedDataset.records} Records</p>
+                    <p>{savedDataset.columns.length} Columns</p>
+
+                    <button
+                      onClick={() => handleOpenDataset(savedDataset)}
+                    >
+                      Open Dataset
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        setSavedDatasets((prev) =>
+                          prev.filter((item) => item.id !== savedDataset.id)
+                        )
+                      }
+                    >
+                      Delete
+                    </button>
+
+                  </div>
+                ))}
+
+              </div>
+            ) : (
+              <div className="empty-state">
+                <Database size={32} />
+                <h2>No datasets uploaded yet</h2>
+                <p>Upload a dataset from your Dashboard to get started.</p>
+
+                <button onClick={() => setActivePage('Dashboard')}>
+                  Go to Dashboard
+                </button>
+              </div>
+            )}
+
+          </section>
+        )}  
       </main>
 
     </div>
