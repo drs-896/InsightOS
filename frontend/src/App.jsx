@@ -11,7 +11,7 @@ import {
   CheckCircle2
 } from 'lucide-react'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import * as XLSX from 'xlsx'
 import {
   BarChart,
@@ -33,7 +33,14 @@ function App() {
   const [dataset, setDataset] = useState([])
   const [activePage, setActivePage] = useState('Dashboard')
   const [fileName, setFileName] = useState('')
-  const [savedDatasets, setSavedDatasets] = useState([])
+  const [savedDatasets, setSavedDatasets] = useState(() => {
+    try {
+      const storedDatasets = localStorage.getItem('insightOS_datasets')
+      return storedDatasets ? JSON.parse(storedDatasets) : []
+    } catch {
+      return []
+    }
+  })
   const [uploadError, setUploadError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [sortColumn, setSortColumn] = useState('')
@@ -42,6 +49,12 @@ function App() {
   const [filterValue, setFilterValue] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const rowsPerPage = 10
+  useEffect(() => {
+    localStorage.setItem(
+      'insightOS_datasets',
+      JSON.stringify(savedDatasets)
+    )
+  }, [savedDatasets])
   const [emptyColumns, setEmptyColumns] = useState([])
 
   // UNIVERSAL DATA ENGINE
