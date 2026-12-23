@@ -48,6 +48,7 @@ function App() {
   const [filterColumn, setFilterColumn] = useState('')
   const [filterValue, setFilterValue] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  const [selectedAnalyticsColumn, setSelectedAnalyticsColumn] = useState('')
   const rowsPerPage = 10
   useEffect(() => {
     localStorage.setItem(
@@ -243,6 +244,18 @@ const isDate =
       missing
     }
   })
+  const selectedColumnAnalysis = columnAnalysis.find(
+    (column) => column.name === selectedAnalyticsColumn
+  )
+  const selectedColumnValues = dataset.map(
+    (row) => row[selectedAnalyticsColumn]
+  )
+
+  const selectedColumnUniqueValues = new Set(
+    selectedColumnValues
+      .filter((value) => value !== null && value !== undefined && value !== '')
+      .map((value) => String(value))
+  )
 
   // COLUMN CLASSIFICATION
 
@@ -1093,6 +1106,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
         {/* DATASET PREVIEW */}
 
         {dataset.length > 0 ? (
+          
 
           <section className="data-section">
 
@@ -1357,6 +1371,76 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
 
           </section>
         )}  
+        {activePage === 'Analytics' && (
+          <section className="data-section">
+
+            <div className="data-header">
+              <div>
+                <h2>Analytics Workspace</h2>
+                <p>Explore your data in greater depth.</p>
+              </div>
+            </div>
+
+            {dataset.length > 0 ? (
+              <>
+                <div className="overview-card">
+                  <h3>{fileName}</h3>
+                  <p>{dataset.length} Records</p>
+                  <p>Ready for deeper analysis.</p>
+                </div>
+
+                <div className="overview-card">
+                  <h3>Column Explorer</h3>
+                  <p>Select a column to inspect its details.</p>
+
+                  <select
+                    value={selectedAnalyticsColumn}
+                    onChange={(e) => setSelectedAnalyticsColumn(e.target.value)}
+                  >
+                    <option value="">Choose a column</option>
+
+                    {columns.map((column) => (
+                      <option key={column} value={column}>
+                        {column}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              
+              {selectedColumnAnalysis && (
+                <div className="overview-card">
+                  <h3>{selectedColumnAnalysis.name}</h3>
+
+                  <p>Column Type: {selectedColumnAnalysis.type}</p>
+                  <p>Filled Values: {selectedColumnAnalysis.filled}</p>
+                  <p>Missing Values: {selectedColumnAnalysis.missing}</p>
+                  <p>Unique Values: {selectedColumnUniqueValues.size}</p>
+
+                  {selectedColumnAnalysis.type === 'numeric' && (
+                    <>
+                      <p>Minimum: {selectedColumnAnalysis.minimum}</p>
+                      <p>Maximum: {selectedColumnAnalysis.maximum}</p>
+                      <p>Average: {selectedColumnAnalysis.average}</p>
+                      <p>Median: {selectedColumnAnalysis.median}</p>
+                    </>
+                  )}
+                </div>
+              )}
+              </>
+            ) : (
+              <div className="empty-state">
+                <ChartNoAxesCombined size={32} />
+                <h2>No active dataset</h2>
+                <p>Open a dataset from your Dashboard to begin analysis.</p>
+
+                <button onClick={() => setActivePage('Dashboard')}>
+                  Go to Dashboard
+                </button>
+              </div>
+            )}
+
+          </section>
+        )}
       </main>
 
     </div>
