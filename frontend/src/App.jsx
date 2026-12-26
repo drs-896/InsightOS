@@ -49,6 +49,8 @@ function App() {
   const [filterValue, setFilterValue] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedAnalyticsColumn, setSelectedAnalyticsColumn] = useState('')
+  const [comparisonCategory, setComparisonCategory] = useState('')
+  const [comparisonMetric, setComparisonMetric] = useState('')
   const rowsPerPage = 10
   useEffect(() => {
     localStorage.setItem(
@@ -268,6 +270,42 @@ const isDate =
   )
     .map(([value, count]) => ({ value, count }))
     .sort((a, b) => b.count - a.count)
+    const comparisonResults = Object.entries(
+  dataset.reduce((groups, row) => {
+    const category = row[comparisonCategory]
+    const metric = Number(row[comparisonMetric])
+
+    if (
+      category !== null &&
+      category !== undefined &&
+      category !== '' &&
+      row[comparisonMetric] !== null &&
+      row[comparisonMetric] !== undefined &&
+      row[comparisonMetric] !== '' &&
+      Number.isFinite(metric)
+    ) {
+      const key = String(category)
+
+      if (!groups[key]) {
+        groups[key] = {
+          total: 0,
+          count: 0
+        }
+      }
+
+      groups[key].total += metric
+      groups[key].count += 1
+    }
+
+    return groups
+  }, {})
+)
+  .map(([category, values]) => ({
+    category,
+    average: values.total / values.count,
+    count: values.count
+  }))
+  .sort((a, b) => b.average - a.average)
 
   // COLUMN CLASSIFICATION
 
@@ -330,6 +368,7 @@ const automaticCharts = categoricalColumns.map((column) => {
       count
     }))
     .sort((a, b) => b.count - a.count)
+
     .slice(0, 8)
 
   return {
@@ -1455,6 +1494,59 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                     )}
                   </div>
                 )}
+                <div className="analytics-card">
+                  <h3>Advanced Comparisons</h3>
+                  <p>Compare numerical averages across different categories.</p>
+
+                  <label>Category Column</label>
+                  <select
+                    value={comparisonCategory}
+                    onChange={(e) => setComparisonCategory(e.target.value)}
+                  >
+                    <option value="">Choose a category</option>
+                    {columnAnalysis
+                      .filter((column) => column.type === 'categorical')
+                      .map((column) => (
+                        <option key={column.name} value={column.name}>
+                          {column.name}
+                        </option>
+                      ))}
+                  </select>
+
+                  <label>Numerical Column</label>
+                  <select
+                    value={comparisonMetric}
+                    onChange={(e) => setComparisonMetric(e.target.value)}
+                  >
+                    <option value="">Choose a numerical column</option>
+                    {columnAnalysis
+                      .filter((column) => column.type === 'numeric')
+                      .map((column) => (
+                        <option key={column.name} value={column.name}>
+                          {column.name}
+                        </option>
+                      ))}
+                  </select>
+
+                  {comparisonCategory && comparisonMetric && (
+                    <div className="comparison-results">
+                      <h4>Average {comparisonMetric} by {comparisonCategory}</h4>
+
+                      {comparisonResults.length > 0 ? (
+                        comparisonResults.map((item) => (
+                          <div className="distribution-item" key={item.category}>
+                            <span>{item.category}</span>
+                            <strong>
+                              {item.average.toFixed(2)} ({item.count} records)
+                            </strong>
+                          </div>
+                        ))
+                      ) : (
+                        <p>No comparable data available.</p>
+                      )}
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <div className="empty-state">
