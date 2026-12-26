@@ -256,6 +256,18 @@ const isDate =
       .filter((value) => value !== null && value !== undefined && value !== '')
       .map((value) => String(value))
   )
+  const selectedColumnDistribution = Object.entries(
+    selectedColumnValues.reduce((frequency, value) => {
+      if (value !== null && value !== undefined && value !== '') {
+        const key = String(value)
+        frequency[key] = (frequency[key] || 0) + 1
+      }
+
+      return frequency
+    }, {})
+  )
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count)
 
   // COLUMN CLASSIFICATION
 
@@ -1383,13 +1395,13 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
 
             {dataset.length > 0 ? (
               <>
-                <div className="overview-card">
+                <div className="analytics-card">
                   <h3>{fileName}</h3>
                   <p>{dataset.length} Records</p>
                   <p>Ready for deeper analysis.</p>
                 </div>
 
-                <div className="overview-card">
+                <div className="analytics-card">
                   <h3>Column Explorer</h3>
                   <p>Select a column to inspect its details.</p>
 
@@ -1408,7 +1420,7 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                 </div>
               
               {selectedColumnAnalysis && (
-                <div className="overview-card">
+                <div className="analytics-card">
                   <h3>{selectedColumnAnalysis.name}</h3>
 
                   <p>Column Type: {selectedColumnAnalysis.type}</p>
@@ -1426,6 +1438,23 @@ const numericCharts = categoricalColumns.flatMap((categoryColumn) => {
                   )}
                 </div>
               )}
+              {selectedColumnAnalysis && (
+                  <div className="analytics-card">
+                    <h3>Value Distribution</h3>
+                    <p>Most frequent values in {selectedColumnAnalysis.name}</p>
+
+                    {selectedColumnDistribution.length > 0 ? (
+                      selectedColumnDistribution.slice(0, 10).map((item) => (
+                        <div className="distribution-item" key={item.value}>
+                          <span>{item.value}</span>
+                          <strong>{item.count} occurrences</strong>
+                        </div>
+                      ))
+                    ) : (
+                      <p>No values available.</p>
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               <div className="empty-state">
